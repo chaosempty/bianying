@@ -1,0 +1,52 @@
+# 环境变量
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+
+# Python 虚拟环境
+.venv/
+venv/
+
+# 模型权重
+*.pth
+*.pt
+*.gguf
+*.safetensors
+
+# 数据库和用户上传文件
+data/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# 下载缓存
+.downloads/
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+
+# 日志
+*.log
+
+# 编辑器
+.idea/
+.vscode/
+
+# 本地模型、演示素材与第三方工具
+/models/
+/samples/
+/.model-download-tools/
+/package-lock.json
+/VideoDetectionResult
+/'../
+*.onnx
+*.env
+!.env.example

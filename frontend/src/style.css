@@ -1,0 +1,83 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: #193832;
+  background: #f2f6f3;
+  font: 15px/1.65 system-ui, "Microsoft YaHei", sans-serif;
+}
+main { max-width: 1160px; margin: auto; padding: 0 28px 40px }
+h1, h2, h3, p { margin: 0 }
+h1, h2 { font-size: 21px; line-height: 1.4 }
+h1, .topbar, .row, .tabs { display: flex; gap: 10px; align-items: center }
+.topbar { height: 86px; gap: 18px }
+.topbar span { padding-left: 18px; border-left: 1px solid #c5d6cf; color: #58736a }
+.topbar button, .row small { margin-left: auto }
+.row h2, .row small { margin-right: auto; margin-left: 0 }
+.panel { background: white; border: 1px solid #dbe5df; border-radius: 19px; box-shadow: 0 8px 30px #19493706 }
+.workspace { display: grid; grid-template-columns: minmax(300px, 34%) minmax(0, 1fr); gap: 22px; align-items: start }
+.media, .chat { padding: 24px; min-width: 0; overflow-wrap: anywhere }
+.media, .chat, fieldset, form { display: grid; gap: 12px }
+.media { gap: 20px }
+.media h3 { margin: 18px 0 8px }
+fieldset { margin: 0; padding: 0; border: none }
+fieldset, form, form > *, .row, .media > * { min-width: 0 }
+.row { flex-wrap: wrap }
+.row input, .row select { flex: 1; min-width: 90px }
+select, textarea, input, button {
+  font: inherit; font-size: 14px; min-width: 0; max-width: 100%; padding: 10px 13px;
+  border-radius: 10px; color: inherit; border: 1px solid #cddcd5; background: #fff;
+}
+label { font-size: 14px; font-weight: 550 }
+textarea { resize: vertical; min-height: 84px }
+input[type=file] { width: 100%; border: 1px dashed #92b8a8; padding: 18px 12px; background: #f5faf7 }
+input::file-selector-button { background: white; color: #175b4b; border: 1px solid #c9ded6; border-radius: 7px; padding: 8px; margin-right: 9px; cursor: pointer }
+button { background: #145748; border-color: transparent; color: #fff; font-weight: 550; cursor: pointer }
+button:hover:enabled { filter: brightness(.92) }
+button:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 3px solid #6cac99; outline-offset: 2px }
+.plain, .soft, .tabs { color: #145748; background: #eaf4ef }
+.plain { background: transparent }
+.plain:hover { text-decoration: underline }
+.tabs { padding: 4px; border-radius: 13px }
+.tabs button { flex: 1; background: transparent; color: #42645b; padding: 8px }
+.tabs [aria-pressed=true] { background: white; color: #145748; box-shadow: 0 1px 5px #195e4c21 }
+small, [role=status] { font-size: 13px; color: #537368 }
+[role=alert] { color: #a73124; background: #fff1eb; padding: 8px 12px; border-radius: 8px }
+.welcome { display: grid; grid-template-columns: 1fr 1fr; max-width: 900px; margin: 6vh auto; overflow: hidden }
+.intro { background: #104e42; color: #fff; padding: 42px 44px 28px }
+.intro small, .intro svg { color: #b7f6bb }
+.intro svg { width: 100%; margin-top: 26px; display: block }
+.intro h2 { margin: 24px 0 14px; font-size: 35px; line-height: 1.35 }
+.intro p { color: #d2e8dd }
+.auth { padding: 48px; align-self: center }
+.auth h2 { font-size: 26px; margin-bottom: 12px }
+.auth button[type=submit], .auth input + button { margin-top: 10px }
+.history { min-height: 240px; max-height: 49vh; overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid #e7eee9; padding: 16px 0 }
+.empty { padding: 56px 0; text-align: center; color: #55756b }
+.empty h3 { color: #214c40; margin-bottom: 12px }
+.empty button { margin: 4px }
+.history article { padding: 12px 16px; margin-bottom: 12px }
+.history strong { color: #124e40 }
+.user { margin-left: 12%; background: #e7f4eb; border-radius: 15px 15px 3px 15px }
+.user, .draft { white-space: pre-wrap }
+.markdown p { margin: 6px 0 }
+.markdown pre, .markdown table { display: block; overflow-x: auto; background: #f5f8f6; padding: 10px }
+.markdown th, .markdown td { padding: 4px 8px; border-bottom: 1px solid #d9e8df }
+.citations { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px }
+a { color: #126451 }
+.citations a { font-size: 12px; padding: 5px 9px; border-radius: 7px; background: #eef5f2; text-decoration: none }
+.citations a:hover { text-decoration: underline }
+@media (max-width: 800px) {
+  main { padding: 0 14px 24px }
+  .topbar { height: 72px; gap: 10px }
+  .topbar span { font-size: 12px; padding-left: 10px }
+  .workspace, .welcome { grid-template-columns: minmax(0, 1fr) }
+  .media, .chat { padding: 16px }
+  .welcome { margin: 12px auto; max-width: 480px }
+  .intro { padding: 22px 26px }
+  .intro h2 { font-size: 24px; margin: 6px 0 }
+  .intro br, .intro svg, .intro small { display: none }
+  .auth { padding: 26px }
+  .row { gap: 6px }
+  button { padding-inline: 10px }
+}

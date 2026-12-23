@@ -1,0 +1,13 @@
+unit_id,source_version,table_no,detector,dataset,condition,table_row,table_col,map_pct
+d3_paper:p5,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,1,D3,GenVideo,benchmark,Our D3,mAP,98.46
+d3_paper:p5,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,1,AIGVDet,GenVideo,benchmark,AIGVDet [10],mAP,70.46
+d3_paper:p5,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,2,D3,EvalCrafter,benchmark,Our D3,mAP,98.87
+d3_paper:p5,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,2,AIGVDet,EvalCrafter,benchmark,AIGVDet,mAP,70.50
+d3_paper:p5,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,3,D3,VideoPhy,benchmark,Our D3,mAP,99.16
+d3_paper:p5,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,3,AIGVDet,VideoPhy,benchmark,AIGVDet,mAP,63.11
+d3_paper:p5,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,4,D3,VidProM,benchmark,Our D3,mAP,88.46
+d3_paper:p5,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,4,AIGVDet,VidProM,benchmark,AIGVDet,mAP,60.44
+d3_paper:p7,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,6,D3,GenVideo,jpeg_q100,ResNet18,JPEG q=100,97.35
+d3_paper:p7,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,6,D3,GenVideo,jpeg_q60,ResNet18,JPEG q=60,92.48
+d3_paper:p7,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,6,D3,GenVideo,jpeg_q100,XCLIP-B/16,JPEG q=100,98.46
+d3_paper:p7,eae035922f465a8245969a95a7e8d9e06f11ed022b06bb2c11ce4f6a5d265981,6,D3,GenVideo,jpeg_q60,XCLIP-B/16,JPEG q=60,94.50

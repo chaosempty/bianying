@@ -1,0 +1,76 @@
+name: bianying-core
+services:
+  redis:
+    image: redis:7
+    ports:
+      - "127.0.0.1:16379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # 先让原卷里的单节点 etcd 完成选举，避免 Milvus 注册会话时 leader changed。
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.25
+    command:
+      - /usr/local/bin/etcd
+      - --data-dir=/var/lib/milvus/etcd
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd:2379
+    volumes:
+      - milvus_data:/var/lib/milvus
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/etcdctl", "endpoint", "health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    stop_grace_period: 30s
+
+  milvus:
+    image: milvusdb/milvus:v2.6.26
+    command: ["milvus", "run", "standalone"]
+    depends_on:
+      etcd:
+        condition: service_healthy
+    stop_grace_period: 60s
+    cpus: 3
+    mem_limit: 3g
+    ports:
+      - "127.0.0.1:19538:19530"
+    environment:
+      ETCD_USE_EMBED: "false"
+      ETCD_ENDPOINTS: etcd:2379
+      COMMON_STORAGETYPE: local
+      DEPLOY_MODE: STANDALONE
+    volumes:
+      - milvus_data:/var/lib/milvus
+
+  neo4j:
+    image: neo4j:5.26
+    stop_grace_period: 120s
+    cpus: 2
+    mem_limit: 2g
+    ports:
+      - "127.0.0.1:17474:7474"
+      - "127.0.0.1:17687:7687"
+    env_file:
+      - path: ./data/knowledge/neo4j.env
+        format: raw
+    environment:
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    volumes:
+      - neo4j_data:/data
+
+volumes:
+  milvus_data:
+    external: true
+    name: bianying_milvus_data
+  neo4j_data:
+    external: true
+    name: bianying_neo4j_data

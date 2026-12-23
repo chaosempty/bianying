@@ -1,0 +1,58 @@
+[
+  {
+    "source_id": "cnn_readme",
+    "model": "CNNDetection",
+    "title": "CNNDetection README",
+    "path": "models/cnn-detection-reference/README.md",
+    "url": "https://github.com/PeterWang512/CNNDetection/blob/ea0b5622365e3a9cd31d1b54b6b5971131a839ab/README.md"
+  },
+  {
+    "source_id": "cnn_paper",
+    "model": "CNNDetection",
+    "title": "CNN-generated images are surprisingly easy to spot... for now",
+    "path": "data/knowledge/raw/cnn.pdf",
+    "url": "https://openaccess.thecvf.com/content_CVPR_2020/papers/Wang_CNN-Generated_Images_Are_Surprisingly_Easy_to_Spot..._for_Now_CVPR_2020_paper.pdf"
+  },
+  {
+    "source_id": "ufd_readme",
+    "model": "UniversalFakeDetect",
+    "title": "UniversalFakeDetect README",
+    "path": "models/UniversalFakeDetect/README.md",
+    "url": "https://github.com/WisconsinAIVision/UniversalFakeDetect/blob/030495aea3300a8b54c0ec37ec7fe1dd7e63c619/README.md"
+  },
+  {
+    "source_id": "ufd_paper",
+    "model": "UniversalFakeDetect",
+    "title": "Towards Universal Fake Image Detectors that Generalize Across Generative Models",
+    "path": "data/knowledge/raw/ufd.pdf",
+    "url": "https://openaccess.thecvf.com/content/CVPR2023/papers/Ojha_Towards_Universal_Fake_Image_Detectors_That_Generalize_Across_Generative_Models_CVPR_2023_paper.pdf"
+  },
+  {
+    "source_id": "d3_readme",
+    "model": "D3",
+    "title": "D3 README",
+    "path": "models/D3/README.md",
+    "url": "https://github.com/Zig-HS/D3/blob/c798fbc57fe0c4198d63a73732c2c0f9e4b4816c/README.md"
+  },
+  {
+    "source_id": "d3_paper",
+    "model": "D3",
+    "title": "D3: Training-Free AI-Generated Video Detection Using Second-Order Features",
+    "path": "data/knowledge/raw/d3.pdf",
+    "url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Zheng_D3_Training-Free_AI-Generated_Video_Detection_Using_Second-Order_Features_ICCV_2025_paper.pdf"
+  },
+  {
+    "source_id": "aigv_readme",
+    "model": "AIGVDet",
+    "title": "AIGVDet README",
+    "path": "models/AIGVDet/README.md",
+    "url": "https://github.com/multimediaFor/AIGVDet#readme"
+  },
+  {
+    "source_id": "aigv_paper",
+    "model": "AIGVDet",
+    "title": "AI-Generated Video Detection via Spatio-Temporal Anomaly Learning",
+    "path": "data/knowledge/raw/aigv.pdf",
+    "url": "https://arxiv.org/pdf/2403.16638"
+  }
+]
