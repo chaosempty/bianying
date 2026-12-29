@@ -91,7 +91,7 @@ async function submit(reportReady: () => Promise<void>) {
 
         </div>
         <VideoDetection v-show="tab === 'video'" @report-ready="reportReady" />
-        <small>检测完成后，在「报告问答」选择报告并绑定到会话。</small>
+        <small>手动检测完成后，可在「更多」的报告设置中关联到对话。</small>
       </section>
     </ChatPanel>
   </main>

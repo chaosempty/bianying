@@ -58,11 +58,23 @@ def init_conversations():
         columns = {r["name"] for r in conn.execute("PRAGMA table_info(messages)")}
         if "sources_json" not in columns:
             conn.execute("ALTER TABLE messages ADD COLUMN sources_json TEXT NOT NULL DEFAULT '[]'")
+        if "detections_json" not in columns:
+            conn.execute("ALTER TABLE messages ADD COLUMN detections_json TEXT NOT NULL DEFAULT '[]'")
+
+
+def image_summary(reports):
+    return [
+        {"report_id": rid, "model": row["model"], "synthetic_score": row["synthetic_score"]}
+        for rid, row in (reports or {}).items()
+    ]
 
 
 def public_message(row):
     item = dict(row)
     item["sources"] = json.loads(item.pop("sources_json"))
+    detections = json.loads(item.pop("detections_json"))
+    if detections:
+        item["detections"] = detections
     return item
 
 
@@ -127,7 +139,7 @@ def get_conversation(
         """, (conversation_id, user_id)).fetchall()
 
         messages = conn.execute("""
-            SELECT message_id, role, content, created_at, sources_json
+            SELECT message_id, role, content, created_at, sources_json, detections_json
             FROM messages
             WHERE conversation_id = ?
             ORDER BY message_id ASC
@@ -191,6 +203,18 @@ def get_chat_context(conversation_id: str, user_id: str) -> dict | None:
     }
 
 
+def earlier_messages(conversation_id, user_id, last_id, offset):
+    """只为摘要提取短期窗口之前的几轮，沿用本次请求读取的消息边界。"""
+    with database() as conn:
+        rows = conn.execute("""
+            SELECT m.role, substr(m.content, 1, 120) AS content
+            FROM messages m JOIN conversations c ON c.conversation_id = m.conversation_id
+            WHERE m.conversation_id = ? AND c.user_id = ? AND m.message_id <= ?
+            ORDER BY m.message_id DESC LIMIT 12 OFFSET ?
+        """, (conversation_id, user_id, last_id, offset)).fetchall()
+    return [dict(row) for row in reversed(rows)]
+
+
 def bind_report(
     conversation_id: str,
     report_id: str,
@@ -241,6 +265,7 @@ def save_turn(
     last_id: int,
     image_reports: dict[str, dict] | None = None,
     sources: list[dict] | None = None,
+    followup: tuple[str, str] | None = None,
 ) -> int | None:
 
 
@@ -280,13 +305,18 @@ def save_turn(
 
 
         conn.executemany("""
-            INSERT INTO messages (conversation_id, role, content, sources_json)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO messages (conversation_id, role, content, sources_json, detections_json)
+            VALUES (?, ?, ?, ?, ?)
         """, [
-            (conversation_id, "user", question, "[]"),
-            (conversation_id, "assistant", answer, json.dumps(sources or [], ensure_ascii=False)),
+            (conversation_id, "user", question, "[]", "[]"),
+            (conversation_id, "assistant", answer, json.dumps(sources or [], ensure_ascii=False),
+             json.dumps(image_summary(image_reports), ensure_ascii=False)),
         ])
 
         new_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        if followup is not None:
+            from app.services.video_followup import activate
+            request_id, llm = followup
+            activate(conn, user_id, conversation_id, new_id, question, request_id, llm)
 
     return new_id

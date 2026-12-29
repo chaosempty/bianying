@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -6,7 +7,8 @@ from shutil import copyfileobj
 from typing import BinaryIO
 from uuid import uuid4
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+# 验收进程可显式指定一次性目录，避免其 Worker 领取日常使用中的任务。
+DATA_DIR = Path(os.environ.get("BIANYING_RUNTIME_DIR") or Path(__file__).resolve().parents[2] / "data")
 VIDEO_DIR = DATA_DIR / "videos"
 MAX_ATTEMPTS = 3
 

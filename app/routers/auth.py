@@ -17,6 +17,7 @@ from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
 
 from app.services.video_jobs import database
+from app.core.config import settings
 
 
 router = APIRouter(
@@ -48,7 +49,12 @@ def init_users():
             )
         """)
 
-@router.post("/register", status_code=201)
+def auth_limit(request: Request):
+    peer = request.client.host if request.client else "unknown"
+    request.app.state.limits.check("auth", peer, settings.AUTH_PER_MINUTE)
+
+
+@router.post("/register", status_code=201, dependencies=[Depends(auth_limit)])
 def register(data: Credentials):
     digest = passwords.hash(data.password)
 
@@ -77,7 +83,7 @@ def register(data: Credentials):
         "username": data.username
     }
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(auth_limit)])
 def login(data: Credentials, response: Response):
     with database() as conn:
         user = conn.execute(
@@ -140,6 +146,8 @@ def current_user(request: Request) -> str:
             detail="登录已失效，请重新登录",
         ) from None
 
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        request.app.state.limits.check("write", payload["sub"], settings.WRITES_PER_MINUTE)
     return payload["sub"]
 
 

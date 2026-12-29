@@ -6,22 +6,37 @@ export type Source = {
   chunk_id?: string
   chunk_ids?: string[]
 }
-export type Msg = { role: 'user' | 'assistant'; content: string; sources: Source[] }
+export type Detection = { report_id: string; model: string; synthetic_score: number }
+export type AgentMetrics = {
+  rounds: number
+  tool_count: number
+  budgets: { before: number; input: number; limit: number; history: number; summary: number }[]
+}
+export type Msg = {
+  message_id?: number
+  role: 'user' | 'assistant'; content: string; sources: Source[]; detections?: Detection[]; agent?: AgentMetrics
+}
 export type Chat = { conversation_id: string; title: string }
 export type Report = { report_id: string; filename: string; model: string }
 export type Detail = Chat & { messages: Msg[]; reports: Report[] }
+export type MemoryReview = { text: string; token?: string }
 type Packet =
   | { type: 'status'; text: string; tools?: Record<string, string> }
   | { type: 'delta' | 'error'; text: string }
-  | { type: 'done'; message_id: number; sources: Source[] }
+  | { type: 'done'; message_id?: number; sources: Source[]; memory_pending?: boolean
+      detections?: Detection[]; memory_review?: MemoryReview; agent?: AgentMetrics }
 
 export class LoginRequired extends Error {}
 
 async function request(path: string, method: string, body?: object) {
   const res = await fetch(path, {
     method, credentials: 'same-origin',
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
+    headers: {
+      ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+      ...(path.endsWith('/chat/assistant') || path.endsWith('/chat/stream')
+        ? { 'Idempotency-Key': crypto.randomUUID() } : {}),
+    },
+    body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   })
   if (!res.ok) {
     const info = await res.json().catch(() => null)
@@ -38,7 +53,8 @@ export async function api<T>(path: string, method = 'GET', body?: object): Promi
 }
 
 export async function streamChat(id: string, body: object, receive: (p: Packet) => void) {
-  const res = await request('/conversations/' + id + '/chat/stream', 'POST', body)
+  const route = body instanceof FormData ? 'assistant' : 'stream'
+  const res = await request('/conversations/' + id + '/chat/' + route, 'POST', body)
   if (!res.body || !res.headers.get('content-type')?.includes('text/event-stream')) {
     throw new Error('没有收到事件流，请检查 Vite 代理')
   }

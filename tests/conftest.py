@@ -15,6 +15,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "DATA_DIR", tmp_path)
     monkeypatch.setattr(jobs, "VIDEO_DIR", tmp_path / "videos")
     monkeypatch.setattr(settings, "REDIS_ENABLED", False)
+    monkeypatch.setattr(settings, "MEMORY_VECTOR_ENABLED", False)
     with TestClient(app) as c:
         yield c
 

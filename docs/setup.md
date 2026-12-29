@@ -35,7 +35,7 @@ if not exist .env copy .env.example .env
 
 ### 本地模型清单
 
-将资源放入 `models/`。源码目录名影响 Python 导入。`app.main` 导入时就依赖部分第三方代码。请对照 [来源清单](sources.json) 的版本及 [文件指纹](resources.sha256) 检查文件。示例命令 `certutil -hashfile models\D3\resnet18-f37072fd.pth SHA256`。
+将资源放入 `models/`。源码目录名影响 Python 导入。离线回归只需安装 Python 依赖。第三方模型源码在调用相应检测器时导入，真实检测还要准备权重。请对照 [来源清单](sources.json) 的版本及 [文件指纹](resources.sha256) 检查文件。示例命令 `certutil -hashfile models\D3\resnet18-f37072fd.pth SHA256`。
 
 | 子目录 | 需要保留的内容 | 来源和差异 |
 |---|---|---|
@@ -74,6 +74,14 @@ docker compose ps
 
 等服务可连接才执行建库。已有索引只做最后两条只读核验。额外样本 `samples/fake.png` 和 `samples/flower.mp4` 用于复跑之前的性能测试，网页可以直接上传自己的非敏感图片和短视频。
 
+## 两种启动模式
+
+双击项目根目录的 `启动辨影.bat` 即可进入完整模式。它使用本机 Docker Desktop 的 Linux 引擎，检查到引擎未就绪时会尝试 `docker desktop start`，然后让 Compose 按依赖顺序启动。已有容器不会自动重建。首次安装缺少外部数据卷、数据库凭据或模型时，仍需先完成上面的准备。
+
+只需应用服务时双击 `启动辨影-轻量.bat`。也可以在激活环境后从项目根目录运行 `python scripts/start_dev.py --mode full` 或 `python scripts/start_dev.py --mode lite`。两种模式均支持 `--no-browser`。
+
+聊天中的图片检测、视频任务和报告工具依赖 Redis 7 容器。确认后端 `.env` 中 `REDIS_ENABLED=true`、`REDIS_PORT=16379`。轻量入口不管理 Docker，需要单独启动 Redis 时在项目根目录执行 `docker compose up -d --wait redis`。完成后仅在它由你手动启动时执行 `docker compose stop redis`。普通文字聊天和手动检测可以离线使用本地存储，云端回答仍需 API 密钥和网络。
+
 ## 容器和故障排查
 
 | 服务 | 本机入口 | 检查 |
@@ -87,5 +95,6 @@ docker compose ps
 
 - 第 24 天修改前在本机额外保留一份停止状态的卷副本 `bianying_day24_milvus_backup`，内容比对通过。它不参与日常启动，也不会自动同步。不要用旧容器启动活跃卷。
 - `docker compose ps -a` 查看退出状态，`docker compose logs --tail 40 milvus etcd` 查看启动原因。只看本机终端，不要把完整日志或展开的配置贴到公开仓库。
-- 内存紧张时先验证媒体检测，结束任务再跑知识库。日常只做检测可以不启动 Docker。关闭前等 Worker 处理完任务，启动窗口按回车，然后 `docker compose stop`。
+- 完整模式会检查 etcd 健康状态、Redis PING、Neo4j 查询和 Milvus 集合列表。仅检查现有连接可执行 `python -m scripts.check_databases` 检查后三项。若运行中更改了配置，先关闭原应用，再重新启动。
+- 等 Worker 处理完任务，启动窗口按回车。启动前就运行的容器会继续运行。如果需要释放这部分内存，确认没有其他程序依赖后再从项目根目录运行 `docker compose stop`。轻量模式本身不会停止任何容器。
 - 若频繁 401，重启后重新登录。登录密钥由当前 API 进程生成。访问普通聊天、研究问答需要正确的云端配置。

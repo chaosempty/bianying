@@ -62,6 +62,18 @@ class Settings(BaseModel):
         le=5,
     )
 
+    # 整个请求的估算预算，含工具说明和预留回答。
+    CONTEXT_TOKEN_BUDGET: int = Field(default=8192, ge=1024, le=131072)
+    AGENT_MAX_TOOL_ROUNDS: int = Field(default=2, ge=1, le=4)
+    # 元 / 百万 token。未提供完整费率时保留未知，避免把缺失值算作免费。
+    QWEN_INPUT_CNY_PER_M: float | None = Field(None, ge=0, allow_inf_nan=False)
+    QWEN_OUTPUT_CNY_PER_M: float | None = Field(None, ge=0, allow_inf_nan=False)
+    DEEPSEEK_INPUT_CNY_PER_M: float | None = Field(None, ge=0, allow_inf_nan=False)
+    DEEPSEEK_OUTPUT_CNY_PER_M: float | None = Field(None, ge=0, allow_inf_nan=False)
+    AUTH_PER_MINUTE: int = Field(20, ge=1)
+    WRITES_PER_MINUTE: int = Field(45, ge=1)
+    D3_RANKING: Literal["dense", "hybrid", "rerank"] = "dense"
+
     # 上下文参数
     HISTORY_MESSAGE_LIMIT: int = Field(
         default=6,
@@ -75,6 +87,7 @@ class Settings(BaseModel):
         le=10,
     )
 
+    MEMORY_VECTOR_ENABLED: bool = True
     REDIS_ENABLED: bool = False
     REDIS_PORT: int = Field(default=16379, ge=1, le=65535)
     MEMORY_TTL_SECONDS: int = Field(default=1800, ge=1, le=86400)

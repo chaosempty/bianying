@@ -6,6 +6,7 @@ from typing import Literal
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from app.core.telemetry import span
 
 Condition = Literal["benchmark", "jpeg_q60", "jpeg_q100"]
 log = logging.getLogger(__name__)
@@ -38,8 +39,11 @@ async def retrieve(condition: Condition) -> dict:
                         if name not in names:
                             continue
                         try:
-                            async with asyncio.timeout(25):
-                                result = await session.call_tool(name, arguments=args)
+                            with span("tool", name):
+                                async with asyncio.timeout(25):
+                                    result = await session.call_tool(name, arguments=args)
+                                if result.isError:
+                                    raise RuntimeError("知识工具执行失败")
                             obj = result.structuredContent
                             if not result.isError and isinstance(obj, dict) and "status" in obj:
                                 evidence[name] = obj
