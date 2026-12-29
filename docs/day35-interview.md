@@ -2,7 +2,7 @@
 
 **项目定位**　辨影是一个面向媒体核查的本地 AI 助手。对话模型负责理解问题和选择可用工具，本地检测器产生信号，研究流程核对论文。可以用一句话演示它的边界。「跑两种模型，再查 JPEG Q60 下的论文数据。」既要返回本条视频的结果，又要说明能不能从论文里做公平对照。
 
-[操作视频](assets/day33-demo.mp4) · [架构图](../README.md#一次请求经过哪些组件) · [实测与复跑](day34-evaluation.md) · [技术复盘](video-workflow.md)
+[操作视频](assets/day33-demo.mp4) · [架构图](architecture.md#一次请求经过哪些组件) · [实测与复跑](day34-evaluation.md) · [技术复盘](video-workflow.md)
 
 ## 三分钟讲稿
 
