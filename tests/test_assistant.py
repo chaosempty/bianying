@@ -336,7 +336,8 @@ def test_chat_video_lifecycle(client, chat, bot, login):
     from app.services.report_review import PROFILES
 
     url = chat[2] + "/videos/latest"
-    clip = Path("samples/flower.mp4").read_bytes()
+    # 本测试模拟两路推理，只验证 MP4 提交与状态，真实文件留给独立联调。
+    clip = b"\x00\x00\x00\x18ftypisom12345678"
     for _ in range(2):
         bot.create.side_effect = [choose(call("submit_video", '{"detector":"both"}'))]
         result = events(client.post(bot.url, files={"file": ("flower.mp4", clip, "video/mp4")}))

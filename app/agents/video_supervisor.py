@@ -8,6 +8,7 @@ from app.agents import research
 from app.agents.context_builder import ContextBuilder
 from app.agents.research_intent import select_research
 from app.services.llm import generate
+from app.core.telemetry import record
 from app.services.report_review import review
 
 log = logging.getLogger(__name__)
@@ -121,4 +122,5 @@ def resume(plan, reports, failed):
         context = ContextBuilder.load({}, plan["uid"], plan["cid"], plan["question"], research=True)
         state.update(profile=context.profile, preferences=context.preferences)
     result = graph.invoke(state)
+    record("route", name=result["route"])
     return result["answer"], result["sources"]

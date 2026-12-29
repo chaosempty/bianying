@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from redis.exceptions import RedisError
 
 from app.services import video_jobs as jobs
+from app.core.telemetry import span
 from app.tools import mcp_adapter
 from app.tools.media_grant import issue, GrantsDisabled
 
@@ -45,7 +46,10 @@ async def _run(ctx, batch):
         async with media_session(ctx) as session:
             for call, args in batch:
                 name = call["function"]["name"]
-                result = await session.call_tool(name, arguments=args)
+                with span("tool", name):
+                    result = await session.call_tool(name, arguments=args)
+                    if result.isError:
+                        raise RuntimeError("媒体工具执行失败")
                 data = result.structuredContent
                 if result.isError or not isinstance(data, dict):
                     raise RuntimeError("MCP 返回异常")

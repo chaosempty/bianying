@@ -8,6 +8,7 @@ from threading import Lock
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from app.core.telemetry import span
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +49,10 @@ async def discover_tools(module="app.agents.knowledge_server") -> list[dict]:
 async def call_mcp_tool(name: str, arguments: dict) -> dict:
     async with asyncio.timeout(30):
         async with connect_mcp() as session:
-            result = await session.call_tool(name, arguments=arguments)
+            with span("tool", name):
+                result = await session.call_tool(name, arguments=arguments)
+                if result.isError:
+                    raise RuntimeError("知识工具执行失败")
             if result.isError or not isinstance(result.structuredContent, dict):
                 raise RuntimeError("MCP 未返回有效的结构化结果")
             return result.structuredContent

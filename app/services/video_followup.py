@@ -1,6 +1,8 @@
 """一个请求关联一份不可变的任务清单。沿用单机 SQLite 和单 Worker。"""
 import json
 import logging
+from time import perf_counter
+from app.core.telemetry import trace, record
 
 from app.services import video_jobs as jobs
 
@@ -26,6 +28,12 @@ def init_flows():
         """)
         db.execute("""
             CREATE INDEX IF NOT EXISTS flow_queue ON video_flows(state, message_id)
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS video_origins (
+                job_id TEXT PRIMARY KEY REFERENCES video_jobs(job_id) ON DELETE CASCADE,
+                request_id TEXT NOT NULL
+            )
         """)
         # 同一会话、相同任务、问题及模型只保留一份有效解读。
         db.execute("""
@@ -53,6 +61,8 @@ def capture(db, ctx, batch):
     if not rows:
         raise ValueError("未找到本次任务")
     ids = json.dumps([r["job_id"] for r in rows])
+    db.executemany("INSERT OR IGNORE INTO video_origins VALUES(?,?)",
+                   [(r["job_id"], ctx.request_id) for r in rows])
     db.execute("""
         INSERT INTO video_flows(request_id,cid,job_ids) VALUES (?,?,?)
         ON CONFLICT(request_id) DO NOTHING
@@ -127,6 +137,12 @@ def run_one():
     if not item:
         return False
     plan, rows = item
+    with trace(plan["request_id"], "followup"):
+        return _finish(plan, rows)
+
+
+def _finish(plan, rows):
+    started = perf_counter()
     try:
         from app.agents.video_supervisor import resume
         reports, failed = [], []
@@ -142,11 +158,12 @@ def run_one():
         answer, sources, state = "解读未完成，请查看原报告。", [], "partial"
 
     with jobs.database() as db:
-        db.execute("""
+        saved = db.execute("""
             UPDATE video_flows SET state=?, answer=?, sources=?
             WHERE request_id=? AND state='running' AND tries=?
         """, (state, answer, json.dumps(sources, ensure_ascii=False),
               plan["request_id"], plan["tries"] + 1))
+    record("insight_saved", started=started, status=state if saved.rowcount else "superseded")
     return True
 
 

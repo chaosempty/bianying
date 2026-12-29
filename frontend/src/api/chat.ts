@@ -31,7 +31,11 @@ export class LoginRequired extends Error {}
 async function request(path: string, method: string, body?: object) {
   const res = await fetch(path, {
     method, credentials: 'same-origin',
-    headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {},
+    headers: {
+      ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+      ...(path.endsWith('/chat/assistant') || path.endsWith('/chat/stream')
+        ? { 'Idempotency-Key': crypto.randomUUID() } : {}),
+    },
     body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   })
   if (!res.ok) {

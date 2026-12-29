@@ -15,6 +15,8 @@ from openai import (
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from app.core.config import settings
+from app.core.telemetry import record
+from app.core.limits import reserve
 from app.routers.auth import CurrentUser
 from app.services import conversations, memory_forget, proactive_memory
 from app.services.memory_items import MemoryConflict
@@ -170,6 +172,7 @@ def commit_answer(conversation_id, user_id, session, question, answer,
             {"role": "assistant", "content": answer},
         ]
         memory.write_window(user_id, conversation_id, new_id, recent)
+    record("answer_saved")
     return new_id
 
 
@@ -314,6 +317,7 @@ def _chat_response(conversation_id, data, user_id, request, tasks, *, automatic=
     if session is None:
         raise HTTPException(404, "会话不存在")
 
+    reserve(user_id, conversation_id, request.headers.get("idempotency-key"))
     review = (memory_forget.preview(user_id, conversation_id, data.content)
               if automatic and upload is None else None)
 

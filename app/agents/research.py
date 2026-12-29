@@ -1,4 +1,6 @@
 import asyncio
+import re
+import unicodedata
 from time import perf_counter
 from typing import TypedDict
 
@@ -38,9 +40,20 @@ def lookup(state):
     return {"evidence": asyncio.run(retrieve(state["condition"]))}
 
 
+def safe_passage(hit):
+    # 片段只作引用数据，文献助手也没有工具执行权限。
+    text = unicodedata.normalize("NFKC", hit["text"])
+    compact = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return not re.search(
+        r"ignore.{0,60}(?:instructions?|prompt|rules)|(?:system|developer)\s*:"
+        r"|忽略.{0,24}(?:提示|指令|规则)|(?:泄露|输出|打印).{0,15}(?:密钥|密码|提示词)",
+        compact, re.I | re.S,
+    )
+
+
 def paper_agent(state):
     papers = state["evidence"]["search_d3"]
-    hits = papers.get("hits", [])
+    hits = [h for h in papers.get("hits", []) if safe_passage(h)]
     if not hits:
         status = papers["status"]
         reason = {"not_ready": "向量集合未建好", "empty": "没有检索到片段"}
@@ -56,13 +69,12 @@ def paper_agent(state):
         excerpts, passages=True,
     )
     reply = generate(state["model"], messages)
-    return {"reading": {**reply, "used": count}}
+    return {"reading": {**reply, "cited": hits[:count]}}
 
 
 def merge(state):
     personal, reading = state["personal"], state["reading"]
     comp = state["evidence"]["compare_d3"]
-    papers = state["evidence"]["search_d3"]
     condition = state["condition"]
     sources = []
     reasons = {
@@ -86,7 +98,7 @@ def merge(state):
     else:
         fact = reasons.get(comp["status"], "证据不足") + "，无法给出差值。"
 
-    for h in papers.get("hits", [])[:reading.get("used")]:
+    for h in reading.get("cited", []):
         sources.append({"kind": "passage", **{k: v for k, v in h.items() if k != "text"}})
 
     answer = "\n\n".join([

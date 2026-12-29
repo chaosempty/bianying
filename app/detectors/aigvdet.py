@@ -5,9 +5,6 @@ import torch
 from torchvision.transforms.functional import normalize
 
 from app.detectors.video_frames import InvalidVideoError, read_video_frames
-from models.AIGVDet.core.raft import RAFT
-from models.AIGVDet.core.utils.flow_viz import flow_to_image
-from models.AIGVDet.networks.resnet import resnet50
 
 MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "AIGVDet"
 SAMPLE_FPS = 4
@@ -20,6 +17,7 @@ VIDEO_FILTER = (
 
 
 def score_branch(frames: torch.Tensor, checkpoint: str) -> float:
+    from models.AIGVDet.networks.resnet import resnet50
     model = resnet50(num_classes=1)
     weights = torch.load(
         MODEL_DIR / "checkpoints" / checkpoint,
@@ -40,6 +38,9 @@ def score_branch(frames: torch.Tensor, checkpoint: str) -> float:
 
 @torch.inference_mode()
 def detect_video(video_path: Path) -> tuple[float, float, int]:
+    from models.AIGVDet.core.raft import RAFT
+    from models.AIGVDet.core.utils.flow_viz import flow_to_image
+
     frames = read_video_frames(
         video_path,
         video_filter=VIDEO_FILTER,

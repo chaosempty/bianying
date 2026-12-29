@@ -6,6 +6,7 @@ import unicodedata
 from typing import Literal
 
 from fastapi import BackgroundTasks
+from app.core.telemetry import trace, trace_id, span
 
 from app.services import memory_extractor, memory_items
 from app.services.llm import ModelChoice
@@ -147,7 +148,8 @@ def _process(user_id: str, message_id: int, text: str, model: ModelChoice):
             if not _mode_for_run(conn, user_id, message_id):
                 return
         # 网络请求期间不占用数据库连接。用户可能在等待时关掉开关或删除记忆。
-        facts = _filter_batch(memory_extractor.extract_many(text, model))
+        with trace(trace_id.get(), "memory"), span("extract"):
+            facts = _filter_batch(memory_extractor.extract_many(text, model))
         if not facts:
             return
         with database() as conn:

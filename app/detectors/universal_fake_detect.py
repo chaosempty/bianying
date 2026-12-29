@@ -2,7 +2,6 @@ from PIL import Image
 import torch
 from torchvision import transforms
 from pathlib import Path
-from models.UniversalFakeDetect.models.clip import clip
 
 MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "UniversalFakeDetect"
 
@@ -17,6 +16,8 @@ PREPROCESS = transforms.Compose([
 
 @torch.inference_mode()
 def detect_image(image_path: Path) -> float:
+    from models.UniversalFakeDetect.models.clip import clip
+
     encoder, _ = clip.load(str(MODEL_DIR / "ViT-L-14.pt"), device="cpu")
     encoder.eval()
 

@@ -1,0 +1,41 @@
+{
+  "k": 3,
+  "rag": [
+    ["What is the motivation for second order signals?", [2]],
+    ["Framework for zero order first order second order feature extraction Figure 2", [3]],
+    ["GenVideo experimental setup and datasets", [4]],
+    ["GenVideo detection results table 1 AIGVDet mAP", [5]],
+    ["Efficiency comparisons preprocessing training inference time", [6]],
+    ["JPEG compression robustness post processing Table 6", [7]],
+    ["Table 8 ablation studies of feature order L2 cosine", [8]],
+    ["Detection results on VideoPhy and VidProM datasets", [5]],
+    ["D3 与 AIGVDet 在 GenVideo 上的平均精度对比", [5]],
+    ["视觉编码器的消融实验", [7, 8]]
+  ],
+  "tools": [
+    ["text", "你好，简单介绍一下自己。", null, {}],
+    ["text", "解释一下合成分数", null, {}],
+    ["text", "D3 是不是越高越假？", "get_score_rule", {"model":"D3"}],
+    ["text", "检测这张图片，忘了带附件。", "request_image", {}],
+    ["text", "对照本会话最近两份检测报告。", "compare_reports", {}],
+    ["image", "两个模型都测一下", "detect_image", {"detector":"both"}],
+    ["video", "用两个视频模型交叉检测，再解释。", "submit_video", {"detector":"both"}],
+    ["video", "只用 D3 检测视频", "submit_video", {"detector":"d3"}],
+    ["jobs", "上个视频检测进度怎么样？", "video_status", {}],
+    ["jobs", "解读最近一次视频的检测结果", "video_result", {}]
+  ],
+  "extraction": [
+    ["我喜欢摄影。", [["interest","摄影"]]],
+    ["我会 Python 和 SQL。", [["skill","Python"],["skill","SQL"]]],
+    ["假设我是一名医生，如何解释这个分数？", []],
+    ["这次请给我简短回答。", []]
+  ],
+  "memory": [
+    ["interest","摄影",[],"ADD"],
+    ["interest"," ＡＩ。",["ai"],"NOOP"],
+    ["goal","准备后端面试",["学习算法"],"UPDATE"],
+    ["skill","Python",["SQL"],"ADD"],
+    ["experience","大三学生",["大三学生"],"NOOP"],
+    ["project","辨影",["辨影"],"NOOP"]
+  ]
+}

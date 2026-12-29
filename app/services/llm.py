@@ -5,6 +5,7 @@ from typing import Literal
 from openai import OpenAI
 
 from app.core.config import settings
+from app.core.telemetry import model_call
 from app.services.image_tool import IMAGE_TOOL, ImageTool
 
 
@@ -78,15 +79,17 @@ def generate(
                 if estimate_tokens(history, options.get("tools", [])) > input_limit():
                     raise ValueError("图片工具证据超出上下文预算")
 
-            response = client.chat.completions.create(
-                model=config["model_name"],
-                messages=history,
-                temperature=settings.LLM_TEMPERATURE,
-                max_tokens=settings.LLM_MAX_TOKENS,
-                stream=False,
-                extra_body=config["extra_body"],
-                **options,
-            )
+            with model_call(model) as call_metrics:
+                response = client.chat.completions.create(
+                    model=config["model_name"],
+                    messages=history,
+                    temperature=settings.LLM_TEMPERATURE,
+                    max_tokens=settings.LLM_MAX_TOKENS,
+                    stream=False,
+                    extra_body=config["extra_body"],
+                    **options,
+                )
+                call_metrics["usage"] = response.usage
             if not response.choices:
                 raise ValueError("大模型未返回结果")
             if response.usage:
@@ -140,8 +143,9 @@ def stream_text(model: ModelChoice, messages: list[dict], *, tools=None):
         api_key=config["api_key"], base_url=config["base_url"],
         timeout=settings.LLM_TIMEOUT, max_retries=settings.LLM_MAX_RETRIES,
     ) as client:
-        with client.chat.completions.create(
+        with model_call(model) as call_metrics, client.chat.completions.create(
             model=config["model_name"], messages=messages, stream=True,
+            stream_options={"include_usage": True},
             **({"tools": tools} if tools else {}),
             temperature=settings.LLM_TEMPERATURE,
             max_tokens=settings.LLM_MAX_TOKENS,
@@ -150,6 +154,8 @@ def stream_text(model: ModelChoice, messages: list[dict], *, tools=None):
             finish = None
             calls = {}
             for chunk in stream:
+                if getattr(chunk, "usage", None) is not None:
+                    call_metrics["usage"] = chunk.usage
                 if not chunk.choices:
                     continue
                 choice = chunk.choices[0]

@@ -43,6 +43,10 @@ def search_d3(query: str) -> dict[str, Any]:
     """在 D3 论文中找方法背景，最多返回三个不同页面的片段。"""
     from app.knowledge.embedding import E5Encoder
     from app.knowledge.vector_store import VectorStore
+    from app.core.config import settings
+    from app.knowledge.chunks import UNITS, iter_chunks
+    from app.knowledge.ranking import rank_pages, verified_hits
+    import json
 
     if not 1 <= len(query.strip()) <= 180:
         raise ValueError("检索词长度应在 1 到 180 之间")
@@ -50,7 +54,15 @@ def search_d3(query: str) -> dict[str, Any]:
     try:
         if not store.client.has_collection(store.name):
             return {"status": "not_ready", "hits": []}
-        rows = store.search(query, source="d3_paper", k=3)
+        mode = settings.D3_RANKING
+        rows = store.search(query, source="d3_paper", k=30)
+        with UNITS.open(encoding="utf8") as f:
+            pages = {u["unit_id"]: u for u in map(json.loads, f) if u["source_id"] == "d3_paper"}
+        rows = verified_hits(rows, pages)
+        if mode != "dense":
+            chunks = [r for r in iter_chunks(store.encoder.tokenizer) if r["source_id"] == "d3_paper"]
+            rows = verified_hits(rank_pages(query, rows, chunks)[mode], pages)
+        rows = rows[:3]
         keys = ("unit_id", "source_version", "chunk_id", "page", "url", "text")
         hits = [{k: r[k] for k in keys} for r in rows]
         return {"status": "ok" if hits else "empty", "hits": hits}

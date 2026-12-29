@@ -1,5 +1,6 @@
 """自动聊天的单轮状态图。权限、附件和待写入的完整报告仅留在请求上下文。"""
 from dataclasses import dataclass, field
+import re
 from typing import TypedDict
 
 from fastapi import HTTPException
@@ -13,6 +14,7 @@ from app.agents.research_intent import select_research
 from app.core.config import settings
 from app.core.context import AgentContext
 from app.services import proactive_memory
+from app.services.reports import get_report
 from app.tools.registry import available_tools
 
 
@@ -44,6 +46,18 @@ def route(state: State, runtime: Runtime[Turn]):
     if turn.ctx.attachment_id or turn.ctx.retry_allowed:
         return {"condition": None, "clarification": ""}
     condition, clarification = select_research(turn.question)
+    if not condition and not clarification and re.fullmatch(
+        r"(?:请)?把上(?:一次|次)的(?:结果|报告)(?:拿来|拿出来)?(?:比|比较|对比)(?:一下)?[。？！]?",
+        turn.question.strip(),
+    ):
+        refs = turn.session["reports"][-2:]
+        if not refs:
+            clarification = "本会话还没有报告。请上传素材或关联已有报告。"
+        elif len(refs) == 2:
+            rows = [get_report(ref["report_id"], turn.ctx.user_id) for ref in refs]
+            hashes = {r["result"].get("input_sha256") for r in rows if r}
+            if not all(rows) or len(hashes) != 1 or not all(hashes):
+                clarification = "最近两份报告无法确认来自同一素材。你要解读最新一份，还是对照两份的检测方法？"
     return {"condition": condition, "clarification": clarification}
 
 
