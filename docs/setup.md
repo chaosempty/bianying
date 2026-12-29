@@ -35,7 +35,7 @@ if not exist .env copy .env.example .env
 
 ### 本地模型清单
 
-将资源放入 `models/`。源码目录名影响 Python 导入。`app.main` 导入时就依赖部分第三方代码。请对照 [来源清单](sources.json) 的版本及 [文件指纹](resources.sha256) 检查文件。示例命令 `certutil -hashfile models\D3\resnet18-f37072fd.pth SHA256`。
+将资源放入 `models/`。源码目录名影响 Python 导入。离线回归只需安装 Python 依赖。第三方模型源码在调用相应检测器时导入，真实检测还要准备权重。请对照 [来源清单](sources.json) 的版本及 [文件指纹](resources.sha256) 检查文件。示例命令 `certutil -hashfile models\D3\resnet18-f37072fd.pth SHA256`。
 
 | 子目录 | 需要保留的内容 | 来源和差异 |
 |---|---|---|

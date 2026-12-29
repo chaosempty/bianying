@@ -4,7 +4,18 @@
 
 **[观看 36 秒操作实录 · MP4](docs/assets/day33-demo.mp4?raw=true)**　从上传到切换会话，再回到原消息查看 D3 与 AIGVDet 的结果。实录使用独立账号和本地样例，DeepSeek 选择工具，两个模型在本机推理。等待时间已压缩，片长不代表检测耗时。
 
-[环境与模型准备](docs/setup.md) · [核心版验收记录](docs/day24-acceptance.md) · [三分钟面试演示](docs/demo.md) · [故障与性能](docs/day23-verification.md)
+[环境与模型准备](docs/setup.md) · [评测与复跑](docs/day34-evaluation.md) · [三分钟演示与面试手册](docs/day35-interview.md) · [技术复盘](docs/video-workflow.md) · [贡献说明](CONTRIBUTING.md)
+
+### 版本验收
+
+| 关注点 | 本次结果 | 如何核对 |
+| --- | --- | --- |
+| 回归 | 本地 143 项通过，其中 5 项是额外开启的真实依赖联调 | [GitHub Actions](https://github.com/chaosempty/bianying/actions/workflows/ci.yml) 运行无密钥测试与前端构建 |
+| 工具选择 | 10 道独立问题有 9 道工具名和参数均正确 | [题集](eval/cases.json)中第 4 题漏调补图工具 |
+| 论文检索 | 同一篇论文的 10 道题上，向量与混合检索的 Recall@3 分别为 0.80 和 0.90 | [逐题记录](eval/baseline.json)保留了召回页码 |
+| 视频与研究 | 一次本机联调 4.828 秒收到提交回执，44.219 秒观察到最终解读 | [时间线](docs/day34-evaluation.md)区分了提交、检测和解读 |
+
+这些数字反映固定题集和本机运行表现。判断媒体真伪还需要独立标注、校准与误判评估。
 
 ![D3 与 AIGVDet 对照同一视频，分别显示原始分数、方向、实际采样时间与局限](docs/assets/video.png)
 
@@ -182,6 +193,14 @@ flowchart LR
     API -->|任务、报告、对话、偏好| DB[(SQLite)]
     Worker[视频 Worker] -->|领取与回写| DB
     Worker --> Video[D3 / AIGVDet]
+    Worker -->|检测任务全部结束| Supervisor[视频解读 Supervisor]
+    Supervisor -->|仅检测| Summary[本地分数和局限]
+    Supervisor -->|请求解释| Explain[分数解释]
+    Supervisor -->|核对论文| Graph
+    Summary --> DB
+    Explain --> DB
+    Merge -->|视频解读按回执保存| DB
+    Web -->|只读查询回执解读| API
     API -->|近期上下文、临时票据| Cache[(Redis)]
     API -->|手动研究| Graph[研究子图]
     Graph --> Report[本人报告助手]
@@ -241,12 +260,28 @@ flowchart LR
 
 查看[开发教程](docs/day26-memory.md)。运行 `python -m pytest tests/test_memory_batch.py -q` 可用临时库和模拟模型复现以上核心流程。
 
-## 回归检查
+## 加速计划第 34～35 天 · 评测和工程验收
+
+完整步骤见[评测报告](docs/day34-evaluation.md)和[工程验收](docs/day35-interview.md)。从仓库根目录激活 Conda 环境后可运行以下不调用收费 API 的命令。
 
 ~~~bat
-"%PY%" -m pytest tests -q
-"%PY%" -m app.review_demo
-"%PY%" -m app.agents.knowledge_client benchmark
+conda activate bianying
+python -m pytest -q
+python -m scripts.evaluate
+npm.cmd --prefix frontend --cache ".downloads\npm-cache" run build
+~~~
+
+- [请求保护](app/core/limits.py) 默认按来源地址限制注册与登录合计每分钟 20 次，按账号限制已认证的写操作每分钟 45 次。超限返回 429 和 Retry-After。读状态不占写请求额度。计数保存在单进程内，重启后重新计算。
+- 前端为每次流式发送生成 Idempotency-Key。同一账号和会话 24 小时内复用同一键返回 409。键在推理前登记，失败后也会保留。先刷新核对历史，再决定是否作为新请求发送。新点击生成新键，视频复用由独立的任务去重逻辑处理。
+- [运行指标](app/core/telemetry.py) 以请求 ID 关联模型、工具、Worker 与回写。缺失的用量或单价保留为未知。示例配置见 [.env.example](.env.example)。
+- 研究流程核对本地原文版本、页码、链接、偏移及内容，筛除部分可疑指令。文献助手没有工具执行权限。过滤规则不能覆盖全部提示注入形式。
+
+## 历史版本复查
+
+~~~bat
+python -m pytest tests -q
+python -m app.review_demo
+python -m app.agents.knowledge_client benchmark
 ~~~
 
 第一条使用隔离数据库，第二条使用构造的分歧样例，第三条连接本机知识库。当前版本面向本地演示，未分发第三方源码、权重、论文、凭据和用户数据库，未验证公网部署。
