@@ -17,6 +17,7 @@ def detect_image(image_path: Path) -> float:
             "-f", str(image_path),
             "-m", str(MODEL_DIR / "weights" / "blur_jpg_prob0.5.pth"),
         ],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=True,

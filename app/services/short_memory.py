@@ -3,11 +3,11 @@ from typing import Literal
 from pydantic import BaseModel, ValidationError
 
 from redis import Redis
-from redis.backoff import NoBackoff
 from redis.exceptions import RedisError
-from redis.retry import Retry
 
 from app.core.config import Settings, settings
+from app.core.redis_client import client
+
 
 class ChatLine(BaseModel):
     role: Literal["user", "assistant"]
@@ -19,14 +19,6 @@ class Window(BaseModel):
     limit: int
     messages: list[ChatLine]
 
-client = Redis(
-    host="127.0.0.1",
-    port=settings.REDIS_PORT,
-    decode_responses=True,
-    socket_connect_timeout=0.2,
-    socket_timeout=0.2,
-    retry=Retry(NoBackoff(), 0),
-)
 
 class ShortMemory:
 

@@ -1,9 +1,12 @@
+from subprocess import CalledProcessError, TimeoutExpired
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.services.image_detection import ImageModel, predict_image
+from app.core.context import AgentContext
+from app.services.attachment_service import open_image
 
 
 class DetectArgs(BaseModel):
@@ -22,8 +25,9 @@ IMAGE_TOOL = {
 
 
 class ImageTool:
-    def __init__(self, file: UploadFile):
-        self.file = file
+    def __init__(self, file: UploadFile | AgentContext):
+        self.source = file
+
         self.reports = {}
         self.results = {}
 
@@ -35,9 +39,21 @@ class ImageTool:
         except ValidationError:
             raise HTTPException(502, "模型返回的工具参数不合法") from None
 
-        key = args.detector
+        return self.detect(args.detector)
+
+    def detect(self, key: ImageModel) -> dict:
         if key not in self.results:
-            prediction = predict_image(self.file, key)
+            try:
+                if isinstance(self.source, AgentContext):
+                    with open_image(self.source) as upload:
+                        prediction = predict_image(upload, key)
+                else:
+                    prediction = predict_image(self.source, key)
+
+            except TimeoutExpired:
+                raise HTTPException(504, "本机图片检测超时，请稍后重试或换用较小的图片") from None
+            except (CalledProcessError, FileNotFoundError):
+                raise HTTPException(503, "本机图片检测无法运行，请检查检测器依赖和模型权重") from None
             report_id = "image-" + uuid4().hex
             self.reports[report_id] = prediction.model_dump()
             self.results[key] = {

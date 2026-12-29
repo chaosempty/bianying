@@ -27,12 +27,17 @@ def run_worker():
             raise
 
         recover_interrupted_jobs()
+        from app.services import video_followup
+        video_followup.init_flows()
+        video_followup.recover()
         print("视频 Worker 已启动", flush=True)
 
         while True:
+            explained = video_followup.run_one()
             job = claim_video_job()
             if job is None:
-                sleep(1)
+                if not explained:
+                    sleep(1)
                 continue
 
             job_id = job["job_id"]
