@@ -53,4 +53,4 @@ Worker 从 SQLite 重新取得 ID，再记录各检测器耗时。复用旧检�
 
 这版架构适合单机演示。一个 Worker 同时负责检测和解读，等待云端时会延迟后续任务。SQLite 能防止重复保存同一份解读，却不能撤回已经发生的外部计费。若整理下一轮实验，我会固定输入与并发数，对照单 Worker 与独立解读队列的等待时间、内存峰值和重复调用次数。
 
-要复现上述切换会话、重复提交和恢复过程，可看[操作实录](assets/day33-demo.mp4)并运行 `python -m pytest -q tests/test_day33.py`。
+从[操作实录](assets/bianying-demo.mp4?raw=true)的 00:55 开始，可以看到视频提交、切换会话、重复提交与取消解读的过程。中断恢复可用 `python -m pytest -q tests/test_day33.py` 验证。
